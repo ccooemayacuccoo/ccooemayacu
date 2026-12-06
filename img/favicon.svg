@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#d7001f"/>
+<g transform="translate(6 30) scale(1.2)"><g>
+ <rect x="0" y="2" width="46" height="30" rx="5" fill="#fff"/>
+ <path d="M-8 15l8-7v24h-8z" fill="#fff"/>
+ <rect x="-5" y="18" width="3" height="10" rx="1.5" fill="#d7001f"/>
+ <rect x="6" y="8" width="34" height="3.5" rx="1.7" fill="#d7001f" opacity=".22"/>
+ <rect x="6" y="15" width="34" height="3.5" rx="1.7" fill="#d7001f" opacity=".22"/>
+ <rect x="6" y="22" width="34" height="3.5" rx="1.7" fill="#d7001f" opacity=".22"/>
+ <path d="M48 10h13q6 0 9 7l3 9v6H48z" fill="#fff"/>
+ <path d="M52 14h10q3 0 5 4l1 4H52z" fill="#d7001f"/>
+ <rect x="0" y="32" width="73" height="4" rx="2" fill="#fff"/>
+ <rect x="17" y="-3" width="11" height="5" rx="1.5" fill="#ffc83d"/>
+ <circle cx="14" cy="34" r="7" fill="#fff" stroke="#d7001f" stroke-width="2.5"/><circle cx="14" cy="34" r="2.6" fill="#d7001f"/>
+ <circle cx="58" cy="34" r="7" fill="#fff" stroke="#d7001f" stroke-width="2.5"/><circle cx="58" cy="34" r="2.6" fill="#d7001f"/>
+</g></g></svg>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gestión de accesos · CCOO EMAYA</title>
+<style>
+  :root{--rojo:#d7001f;--rojo-osc:#a80018;--gris:#5b6470;--borde:#e3e6ea}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f6f7f9;color:#1f2328;line-height:1.55}
+  header{background:#fff;border-bottom:3px solid var(--rojo);padding:14px 20px;font-weight:800}
+  header span{background:var(--rojo);color:#fff;padding:5px 10px;border-radius:8px;margin-right:10px}
+  main{max-width:820px;margin:0 auto;padding:24px 20px 60px}
+  .card{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:20px;margin-bottom:18px}
+  h2{margin:0 0 10px;font-size:1.25rem}
+  label{display:block;font-weight:600;margin:10px 0 4px;font-size:.92rem}
+  input[type=text]{width:100%;padding:10px 12px;border:2px solid var(--borde);border-radius:10px;font:inherit}
+  button,.btn{background:var(--rojo);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+  button.sec{background:#fff;color:var(--rojo-osc);border:2px solid var(--rojo)}
+  button.small{padding:5px 12px;margin:0;font-size:.85rem}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--borde);font-size:.95rem}
+  .ok{background:#e8f6ec;border:1px solid #9fd4ae;border-radius:10px;padding:12px 14px;margin-top:12px}
+  .warn{background:#fff8e1;border:1px solid #f3dd9b;border-radius:10px;padding:12px 14px;margin-top:12px;font-size:.92rem}
+  code{background:#f0f1f3;padding:2px 6px;border-radius:6px;word-break:break-all}
+  .meta{color:var(--gris);font-size:.9rem}
+  .row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:200px}
+</style>
+</head>
+<body>
+<header><span>CC.OO.</span>Gestión de accesos</header>
+<main id="app"></main>
+<script src="tests/crypto.js"></script>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var dec = new TextDecoder(), enc = new TextEncoder();
+  var access = null, people = [], changed = false;
+  var ALF = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+
+  function el(t, a, k) { var e = document.createElement(t); if (a) for (var x in a) { if (x === 'text') e.textContent = a[x]; else if (x === 'class') e.className = a[x]; else if (x.slice(0, 2) === 'on') e.addEventListener(x.slice(2), a[x]); else e.setAttribute(x, a[x]); } (k || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return e; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function genPw() { var r = crypto.getRandomValues(new Uint8Array(40)), s = '', i = 0; while (s.length < 12 && i < 40) { if (r[i] < 256 - (256 % ALF.length)) s += ALF[r[i] % ALF.length]; i++; } return s; }
+  function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+
+  function loadPeople() {
+    return Auth.accessList().then(function (acc) {
+      access = acc; people = [];
+      return Promise.all(acc.users.map(function (u) {
+        return Auth.open(Auth.KA, Auth.b64d(u.n)).then(function (b) { var o = JSON.parse(dec.decode(b)); o.id = u.id; people.push(o); }, function () { people.push({ id: u.id, name: '(desconocido)', alias: '?', admin: false }); });
+      }));
+    });
+  }
+
+  function login() {
+    clear(app);
+    var box = el('div', { class: 'card', style: 'max-width:440px' });
+    app.appendChild(box);
+    Auth.form(box, function () { start(); }, 'Acceso de administrador', 'Solo para quien gestiona los accesos.');
+  }
+
+  function start() {
+    Auth.restore().then(function (ok) {
+      if (!ok) return login();
+      if (!Auth.isAdmin) { Auth.logout(); clear(app); app.appendChild(el('div', { class: 'card' }, [el('h2', { text: 'Esta cuenta no es de administrador' }), el('p', { text: 'Entra con un usuario administrador.' }), el('button', { onclick: login, text: 'Volver' })])); return; }
+      loadPeople().then(view);
+    });
+  }
+
+  function view() {
+    clear(app);
+    app.appendChild(el('p', { class: 'meta' }, ['Sesión de administrador. ', el('a', { href: '#', onclick: function (e) { e.preventDefault(); Auth.logout(); login(); }, text: 'Cerrar sesión' })]));
+
+    /* ---- lista ---- */
+    var c1 = el('div', { class: 'card' }, [el('h2', { text: 'Personas con acceso (' + people.length + ')' })]);
+    var t = el('table'); t.appendChild(el('tr', null, [el('th', { text: 'Nombre' }), el('th', { text: 'Usuario' }), el('th', { text: '' })]));
+    people.forEach(function (p, i) {
+      var b = el('button', { class: 'sec small', text: 'Quitar', onclick: function () {
+        if (!confirm('¿Quitar el acceso a ' + p.name + '?')) return;
+        access.users = access.users.filter(function (u) { return u.id !== p.id; }); people.splice(i, 1); changed = true; view();
+      } });
+      t.appendChild(el('tr', null, [el('td', { text: p.name + (p.admin ? ' (admin)' : '') }), el('td', { text: p.alias }), el('td', null, [b])]));
+    });
+    c1.appendChild(t); app.appendChild(c1);
+
+    if (changed) {
+      var c2 = el('div', { class: 'card' }, [
+        el('h2', { text: 'Hay cambios sin publicar' }),
+        el('p', { text: 'Descarga el archivo access.json y súbelo a GitHub, en la carpeta "tests", sustituyendo el que hay. Hasta entonces los cambios no tienen efecto.' }),
+        el('button', { text: 'Descargar access.json', onclick: function () { download('access.json', new Blob([JSON.stringify(access)], { type: 'application/json' })); } })
+      ]);
+      app.appendChild(c2);
+    }
+
+    /* ---- añadir ---- */
+    var c3 = el('div', { class: 'card' }, [el('h2', { text: 'Añadir una persona' })]);
+    var fn = el('input', { type: 'text', placeholder: 'Nombre y apellidos' });
+    var fa = el('input', { type: 'text', placeholder: 'Usuario (sin espacios), por ejemplo: maria.lopez' });
+    var fp = el('input', { type: 'text' }); fp.value = genPw();
+    var ad = el('input', { type: 'checkbox' });
+    var res = el('div');
+    c3.appendChild(el('div', { class: 'row' }, [
+      el('div', null, [el('label', { text: 'Nombre' }), fn]),
+      el('div', null, [el('label', { text: 'Usuario' }), fa])
+    ]));
+    c3.appendChild(el('label', { text: 'Contraseña (se genera una segura; puedes cambiarla)' })); c3.appendChild(fp);
+    c3.appendChild(el('label', { style: 'font-weight:400;display:flex;gap:8px;align-items:center;margin-top:12px' }, [ad, ' Hacerla administradora (podrá gestionar accesos)']));
+    c3.appendChild(el('button', { text: 'Añadir', onclick: function () {
+      var name = fn.value.trim(), alias = fa.value.trim(), pw = fp.value;
+      clear(res);
+      if (!name || !alias || pw.length < 8) { res.appendChild(el('div', { class: 'warn', text: 'Rellena nombre y usuario. La contraseña debe tener al menos 8 caracteres.' })); return; }
+      Auth.idOf(alias).then(function (id) {
+        if (access.users.some(function (u) { return u.id === id; })) { res.appendChild(el('div', { class: 'warn', text: 'Ya existe una persona con ese usuario.' })); return; }
+        var salt = crypto.getRandomValues(new Uint8Array(16));
+        var payload = ad.checked ? Auth.payload : Auth.payload.slice(0, 32);
+        return Auth.pbkdf(pw, salt, access.iter).then(function (W) { return Auth.seal(W, payload); }).then(function (w) {
+          return Auth.seal(Auth.KA, enc.encode(JSON.stringify({ name: name, alias: alias, admin: ad.checked }))).then(function (n) {
+            access.users.push({ id: id, s: Auth.b64e(salt), w: Auth.b64e(w), n: Auth.b64e(n) });
+            people.push({ id: id, name: name, alias: alias, admin: ad.checked }); changed = true;
+            view();
+            var r = document.getElementById('ultimo');
+            r.appendChild(el('div', { class: 'ok' }, [el('strong', { text: 'Persona añadida. Pásale estos datos:' }), el('br'), 'Usuario: ', el('code', { text: alias }), el('br'), 'Contraseña: ', el('code', { text: pw }), el('p', { class: 'meta', text: 'Recuerda descargar access.json y subirlo a GitHub para que funcione.' })]));
+          });
+        });
+      });
+    } }));
+    c3.appendChild(res); app.appendChild(c3);
+    app.appendChild(el('div', { id: 'ultimo' }));
+
+    /* ---- cifrar PDF ---- */
+    var c4 = el('div', { class: 'card' }, [el('h2', { text: 'Cifrar un PDF nuevo' }), el('p', { class: 'meta', text: 'Para añadir un temario o simulacro protegido: elige el PDF, descarga el archivo .enc y súbelo a la carpeta "temarios" o "tests" de GitHub.' })]);
+    var file = el('input', { type: 'file', accept: 'application/pdf' });
+    var out = el('div');
+    c4.appendChild(file);
+    c4.appendChild(el('button', { text: 'Cifrar y descargar', onclick: function () {
+      clear(out);
+      var f = file.files[0]; if (!f) { out.appendChild(el('div', { class: 'warn', text: 'Elige primero un PDF.' })); return; }
+      f.arrayBuffer().then(function (buf) { return Auth.seal(Auth.K, new Uint8Array(buf)); }).then(function (sealed) {
+        var nm = f.name.replace(/\.pdf$/i, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_') + '.enc';
+        download(nm, new Blob([sealed], { type: 'application/octet-stream' }));
+        out.appendChild(el('div', { class: 'ok' }, ['Descargado: ', el('code', { text: nm }), '. Súbelo a GitHub y, en index.html, enlázalo con data-enc="carpeta/' + nm + '".']));
+      });
+    } }));
+    c4.appendChild(out); app.appendChild(c4);
+
+    app.appendChild(el('div', { class: 'warn' }, [el('strong', { text: 'Importante: ' }), 'quitar a alguien impide que entre de nuevo, pero no le quita lo que ya haya descargado ni los PDF que ya haya abierto. Si hace falta cortar el acceso del todo (por ejemplo, alguien ha compartido su contraseña), hay que volver a cifrar todos los archivos con una clave nueva.']));
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
