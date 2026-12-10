@@ -80,7 +80,11 @@
 
   /* ---------- descifrar archivos ---------- */
   Auth.fetchDec = function (url) {
+    /* Si el archivo no está en su carpeta, se busca también en la raíz de la web */
     return fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok && url.indexOf('/') > -1) return fetch(url.split('/').pop(), { cache: 'no-store' });
+      return r;
+    }).then(function (r) {
       if (!r.ok) throw new Error('404'); return r.arrayBuffer();
     }).then(function (buf) { return Auth.open(Auth.K, new Uint8Array(buf)); });
   };
