@@ -84,12 +84,20 @@
       if (!r.ok) throw new Error('404'); return r.arrayBuffer();
     }).then(function (buf) { return Auth.open(Auth.K, new Uint8Array(buf)); });
   };
-  Auth.openPdf = function (url, name) {
+  Auth.openPdf = function (url, name, page, print) {
     var w = window.open('', '_blank');
     if (w) { try { w.document.write('<p style="font-family:sans-serif">Abriendo documento…</p>'); } catch (e) { } }
     return Auth.fetchDec(url).then(function (bytes) {
       var u = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      if (w) { w.location.href = u; }
+      if (w && print) {
+        w.document.open();
+        w.document.write('<!doctype html><title>' + (name || 'Documento') + '</title><body style="margin:0"><iframe id="f" style="border:0;width:100vw;height:100vh"></iframe>');
+        w.document.close();
+        var fr = w.document.getElementById('f');
+        fr.onload = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { } };
+        fr.src = u;
+      }
+      else if (w) { w.location.href = u + (page ? '#page=' + page : ''); }
       else { var a = document.createElement('a'); a.href = u; a.download = name || 'documento.pdf'; document.body.appendChild(a); a.click(); a.remove(); }
     }).catch(function () { if (w) w.close(); alert('No se ha podido abrir el documento. Cierra sesión y vuelve a entrar.'); });
   };

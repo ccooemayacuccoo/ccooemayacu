@@ -50,7 +50,7 @@
     }).catch(function () {
       clear(root);
       root.appendChild(el('p', { class: 'aviso', text: 'No se han podido cargar los tests. Cierra sesión y vuelve a entrar, o comprueba que la carpeta "tests" está publicada.' }));
-      root.appendChild(el('button', { class: 'link', type: 'button', onclick: function () { Auth.logout(); viewLogin(); }, text: 'Cerrar sesión' }));
+      root.appendChild(el('button', { class: 'link', type: 'button', onclick: function () { Auth.logout(); location.reload(); }, text: 'Cerrar sesión' }));
     });
   }
   function scrollTop() { var s = document.getElementById('test'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -68,7 +68,7 @@
     st.code = null; st.data = null;
     root.appendChild(el('p', { class: 'meta' }, [
       'Sesión iniciada. ',
-      el('button', { class: 'link', type: 'button', onclick: function () { Auth.logout(); window.TESTDATA = {}; viewLogin(); }, text: 'Cerrar sesión' })
+      el('button', { class: 'link', type: 'button', onclick: function () { Auth.logout(); location.reload(); }, text: 'Cerrar sesión' })
     ]));
     ['Limpieza', 'Recogida'].forEach(function (area) {
       root.appendChild(el('h3', { class: 'subt', text: area }));
